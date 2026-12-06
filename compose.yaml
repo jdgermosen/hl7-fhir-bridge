@@ -1,0 +1,44 @@
+# Local stack: Postgres, the HTTP API on :8000 and the MLLP listener on :2575.
+#   docker compose up -d --build
+# Credentials here are for local use only.
+
+x-app: &app
+  build: .
+  environment:
+    DATABASE_URL: postgresql://hl7bridge:local-only@db:5432/hl7bridge
+    API_KEY: local-dev-key
+    SOURCE_TIMEZONE: America/New_York
+  depends_on:
+    db:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: hl7bridge
+      POSTGRES_PASSWORD: local-only
+      POSTGRES_DB: hl7bridge
+    ports:
+      - "55432:5432" # for running the database tests from the host
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "hl7bridge"]
+      interval: 2s
+      retries: 30
+
+  api:
+    <<: *app
+    ports:
+      - "8000:8000"
+
+  mllp:
+    <<: *app
+    command: ["hl7-bridge", "serve-mllp", "--port", "2575"]
+    ports:
+      - "2575:2575"
+
+volumes:
+  db-data:
