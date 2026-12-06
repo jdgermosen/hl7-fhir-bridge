@@ -1,0 +1,58 @@
+# Deploy to AWS, then send two sample messages to check the deployment. Run it by hand from the
+# Actions tab. Needs the repository variables AWS_DEPLOY_ROLE_ARN, TF_STATE_BUCKET and AWS_REGION
+# (from the bootstrap stack) and a GitHub environment named "aws" (see the README).
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: aws # never run two deploys, or a deploy and a destroy, at the same time
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # GitHub OIDC token, exchanged for short-lived AWS credentials
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: aws # protected environment: add required reviewers to approve each deploy
+    env:
+      TF_IN_AUTOMATION: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: ./scripts/build_lambda.sh
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false # plain output, so `terraform output -raw` can be captured
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Terraform init
+        run: >-
+          terraform -chdir=infra/aws init -input=false
+          -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          -backend-config="key=hl7-fhir-bridge/aws.tfstate"
+          -backend-config="region=${{ vars.AWS_REGION }}"
+          -backend-config="use_lockfile=true"
+          -backend-config="encrypt=true"
+      - name: Terraform apply
+        run: terraform -chdir=infra/aws apply -input=false -auto-approve -var="region=${{ vars.AWS_REGION }}"
+      - name: Smoke test
+        run: |
+          url="$(terraform -chdir=infra/aws output -raw api_url)"
+          secret="$(terraform -chdir=infra/aws output -raw api_key_secret_arn)"
+          API_KEY="$(aws secretsmanager get-secret-value --secret-id "$secret" --query SecretString --output text)"
+          echo "::add-mask::$API_KEY"
+          export API_KEY
+          curl -sf --retry 3 --retry-all-errors --max-time 60 "$url/health"
+          # Only a valid message: a rejected one would set off the dead-letter alarm every deploy.
+          out="$(uv run hl7-bridge send samples/adt_a01_admit.hl7 --to "$url")"
+          echo "$out"
+          grep -q "MSA|AA|MSG00001" <<<"$out"
+          curl -sf -H "X-API-Key: $API_KEY" \
+            "$url/fhir/Patient?identifier=urn:hl7-fhir-bridge:id:GENHOSP:MR%7CMRN100001" \
+            | grep -q '"total":1'
