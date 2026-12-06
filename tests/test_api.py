@@ -116,3 +116,11 @@ def test_database_down_means_no_ack(store):
     response = post(client, sample("adt_a01_admit"))
     assert response.status_code == 503
     assert "MSA" not in response.text
+
+
+def test_interactive_docs_offer_the_api_key_and_a_message_box(client):
+    spec = client.get("/openapi.json").json()
+    assert spec["components"]["securitySchemes"]["APIKeyHeader"]["name"] == "X-API-Key"
+    body = spec["paths"]["/hl7"]["post"]["requestBody"]
+    assert body["required"] and "x-application/hl7-v2+er7" in body["content"]
+    assert client.get("/docs").status_code == 200

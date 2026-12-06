@@ -20,8 +20,9 @@ import logging
 import os
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, Security
 from fastapi.responses import JSONResponse
+from fastapi.security import APIKeyHeader
 from psycopg import OperationalError
 from starlette.concurrency import run_in_threadpool
 
@@ -35,15 +36,37 @@ log = logging.getLogger(__name__)
 HL7_MEDIA_TYPE = "x-application/hl7-v2+er7"
 FHIR_JSON = "application/fhir+json"
 
+DESCRIPTION = """
+Receives HL7 v2 ADT messages, answers each with an HL7 ACK, and serves the resulting FHIR R4
+Patient and Encounter resources. All data is fictional.
+
+To try it: click **Authorize** and enter the API key (`local-dev-key` for the local Docker
+stack), then send a sample from the repository's `samples/` folder to `POST /hl7`.
+"""
+
+# Declared as a security scheme so the interactive docs (/docs) show an Authorize button.
+API_KEY_HEADER = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+
+def _hl7_body(required: bool) -> dict:
+    """OpenAPI description of a raw HL7 request body, so /docs shows a text box for it."""
+    schema = {"type": "string", "example": "MSH|^~\\&|ADT_SENDER|GENHOSP|..."}
+    return {
+        "requestBody": {
+            "required": required,
+            "content": {HL7_MEDIA_TYPE: {"schema": schema}, "text/plain": {"schema": schema}},
+        }
+    }
+
 
 def create_app(store: Store, settings: Settings, api_key: str) -> FastAPI:
     if not api_key:
         raise ValueError("an API key is required")
     processor = Processor(store, settings)
-    app = FastAPI(title="hl7-fhir-bridge", version="0.1.0")
+    app = FastAPI(title="hl7-fhir-bridge", version="0.1.0", description=DESCRIPTION)
 
-    def require_key(request: Request) -> None:
-        sent = request.headers.get("x-api-key", "")
+    def require_key(sent: str | None = Security(API_KEY_HEADER)) -> None:
+        sent = sent or ""
         # compare_digest takes the same time whether the first or last character differs, so
         # response timing does not reveal how much of a guessed key was right.
         if not hmac.compare_digest(sent.encode(), api_key.encode()):
@@ -62,7 +85,13 @@ def create_app(store: Store, settings: Settings, api_key: str) -> FastAPI:
         store.ping()
         return {"status": "ok"}
 
-    @app.post("/hl7", dependencies=protected)
+    @app.post(
+        "/hl7",
+        dependencies=protected,
+        openapi_extra=_hl7_body(required=True),
+        response_class=Response,
+        responses={200: {"description": "The HL7 ACK", "content": {HL7_MEDIA_TYPE: {}}}},
+    )
     async def receive(request: Request):
         raw = decode(await request.body())
         # The database work is blocking; run it in a thread so the server keeps serving.
@@ -104,7 +133,11 @@ def create_app(store: Store, settings: Settings, api_key: str) -> FastAPI:
             raise HTTPException(status_code=404, detail="dead letter not found")
         return _dead_letter_json(row, include_message=True)
 
-    @app.post("/dead-letters/{dead_letter_id}/reprocess", dependencies=protected)
+    @app.post(
+        "/dead-letters/{dead_letter_id}/reprocess",
+        dependencies=protected,
+        openapi_extra=_hl7_body(required=False),
+    )
     async def reprocess(dead_letter_id: int, request: Request):
         row = await run_in_threadpool(store.dead_letter, dead_letter_id)
         if row is None:
