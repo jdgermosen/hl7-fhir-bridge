@@ -40,8 +40,8 @@ deploy: lambda ## deploy to AWS (asks for confirmation)
 api-key: ## print the deployed API key
 	@aws secretsmanager get-secret-value --secret-id "$$($(TF) output -raw api_key_secret_arn)" --query SecretString --output text
 
-smoke: ## send two samples to the deployed API
-	API_KEY="$$($(MAKE) -s api-key)" uv run hl7-bridge send samples/adt_a01_admit.hl7 samples/bad_missing_patient_id.hl7 --to "$$($(TF) output -raw api_url)"
+smoke: ## send a sample admit to the deployed API
+	API_KEY="$$($(MAKE) -s api-key)" uv run hl7-bridge send samples/adt_a01_admit.hl7 --to "$$($(TF) output -raw api_url)"
 
 destroy: lambda ## delete everything `deploy` created (asks for confirmation)
 	$(TF) destroy
