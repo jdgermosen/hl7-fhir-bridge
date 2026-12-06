@@ -3,6 +3,8 @@
 DATABASE_URL ?= postgresql://hl7bridge:local-only@localhost:55432/hl7bridge_test
 TF := terraform -chdir=infra/aws
 LOCAL_API := http://localhost:8000
+# The local stack's key, from compose.yaml (not a secret).
+LOCAL_API_KEY := local-dev-key
 
 .PHONY: help up down test demo lambda init plan deploy api-key smoke destroy
 
@@ -21,9 +23,9 @@ test: ## lint, then every test (needs `make up` for the database tests)
 	DATABASE_URL=$(DATABASE_URL) uv run pytest
 
 demo: ## send the sample messages to the local stack over HTTP and MLLP
-	uv run hl7-bridge send samples/adt_a01_admit.hl7 samples/adt_a08_update.hl7 --to $(LOCAL_API) --api-key local-dev-key
+	uv run hl7-bridge send samples/adt_a01_admit.hl7 samples/adt_a08_update.hl7 --to $(LOCAL_API) --api-key $(LOCAL_API_KEY)
 	uv run hl7-bridge send samples/adt_a03_discharge.hl7 samples/bad_missing_patient_id.hl7 --to mllp://localhost:2575
-	curl -s -H 'X-API-Key: local-dev-key' '$(LOCAL_API)/dead-letters' | python3 -m json.tool
+	curl -s -H "X-API-Key: $(LOCAL_API_KEY)" '$(LOCAL_API)/dead-letters' | python3 -m json.tool
 
 lambda: ## build build/lambda.zip
 	./scripts/build_lambda.sh
