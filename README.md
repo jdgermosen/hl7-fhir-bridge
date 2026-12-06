@@ -1,5 +1,7 @@
 # hl7-fhir-bridge
 
+[![CI](https://github.com/jdgermosen/hl7-fhir-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/jdgermosen/hl7-fhir-bridge/actions/workflows/ci.yml)
+
 A service that receives HL7 v2 ADT messages (admit, discharge, update), acknowledges them the way
 hospital interfaces expect, converts them to FHIR R4 Patient and Encounter resources, and serves
 those resources over a small FHIR-style API. Runs locally with Docker Compose and on AWS with
@@ -61,6 +63,9 @@ API_KEY=local-dev-key   # the local stack's key, from compose.yaml
 curl -s -H "X-API-Key: $API_KEY" \
   'localhost:8000/fhir/Patient?identifier=urn:hl7-fhir-bridge:id:GENHOSP:MR|MRN100001'
 ```
+
+Or open the interactive API docs at <http://localhost:8000/docs>: click **Authorize**, enter
+`local-dev-key`, and paste a message from `samples/` into `POST /hl7`.
 
 Without Docker, the offline commands still work:
 
