@@ -54,10 +54,11 @@ make demo    # sends the sample messages over HTTP and MLLP, then lists the dead
 make test    # lint and all tests
 ```
 
-Then look at what was stored (the local API key is `local-dev-key`):
+Then look at what was stored:
 
 ```sh
-curl -s -H 'X-API-Key: local-dev-key' \
+API_KEY=local-dev-key   # the local stack's key, from compose.yaml
+curl -s -H "X-API-Key: $API_KEY" \
   'localhost:8000/fhir/Patient?identifier=urn:hl7-fhir-bridge:id:GENHOSP:MR|MRN100001'
 ```
 

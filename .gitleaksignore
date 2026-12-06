@@ -1,3 +1,4 @@
 # Reviewed findings that are not secrets.
 # local-dev-key: the API key of the local Docker Compose stack (compose.yaml), not a credential.
 84cb3c2ad18a0d0782fd672999192842d83276c1:Makefile:curl-auth-header:26
+bd5885def11d2145d588b7cf3973107659aaa1d9:README.md:curl-auth-header:60
