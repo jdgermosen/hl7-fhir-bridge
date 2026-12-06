@@ -174,6 +174,15 @@ def _parse_field(raw: str, d: Delimiters) -> list[Repetition]:
     ]
 
 
+def decode(data: bytes) -> str:
+    """Bytes off the wire to text. HL7 v2 defaults to ASCII, but many senders use Latin-1
+    (MSH-18 "8859/1") for accented names; anything that is not valid UTF-8 is read as Latin-1."""
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data.decode("latin-1")
+
+
 def unescape(text: str, d: Delimiters = Delimiters()) -> str:
     if d.escape not in text:
         return text

@@ -26,6 +26,7 @@ from psycopg import OperationalError
 from starlette.concurrency import run_in_threadpool
 
 from .config import Settings
+from .hl7.parser import decode
 from .processor import Processor
 from .store import Store
 
@@ -63,7 +64,7 @@ def create_app(store: Store, settings: Settings, api_key: str) -> FastAPI:
 
     @app.post("/hl7", dependencies=protected)
     async def receive(request: Request):
-        raw = _decode(await request.body())
+        raw = decode(await request.body())
         # The database work is blocking; run it in a thread so the server keeps serving.
         outcome = await run_in_threadpool(processor.handle, raw)
         return Response(outcome.ack, media_type=HL7_MEDIA_TYPE)
@@ -112,7 +113,7 @@ def create_app(store: Store, settings: Settings, api_key: str) -> FastAPI:
             raise HTTPException(status_code=409, detail="dead letter is already resolved")
         # With a body: the corrected message. Without: the original, e.g. after a config fix.
         body = await request.body()
-        raw = _decode(body) if body.strip() else row["raw"]
+        raw = decode(body) if body.strip() else row["raw"]
         outcome = await run_in_threadpool(
             processor.handle, raw, resolves_dead_letter=dead_letter_id
         )
@@ -124,14 +125,6 @@ def create_app(store: Store, settings: Settings, api_key: str) -> FastAPI:
         }
 
     return app
-
-
-def _decode(body: bytes) -> str:
-    # HL7 v2 defaults to ASCII; many senders use Latin-1 (MSH-18 8859/1) for accented names.
-    try:
-        return body.decode("utf-8")
-    except UnicodeDecodeError:
-        return body.decode("latin-1")
 
 
 def _resource_or_404(resource: dict | None, kind: str, resource_id: UUID):
