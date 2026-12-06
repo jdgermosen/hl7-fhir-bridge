@@ -45,7 +45,12 @@ def server():
     thread = threading.Thread(target=loop.run_forever, daemon=True)
     thread.start()
     yield srv.sockets[0].getsockname()[1], received
-    loop.call_soon_threadsafe(srv.close)
+
+    async def stop() -> None:
+        srv.close()
+        await srv.wait_closed()  # waits for open connections to finish
+
+    asyncio.run_coroutine_threadsafe(stop(), loop).result(timeout=5)
     loop.call_soon_threadsafe(loop.stop)
     thread.join(timeout=5)
     loop.close()

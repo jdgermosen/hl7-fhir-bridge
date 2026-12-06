@@ -87,8 +87,14 @@ async def start_server(handle: Handler, host: str, port: int) -> asyncio.Server:
                     await writer.drain()
         except FrameTooLarge as error:
             log.warning("closing MLLP connection from %s: %s", peer, error)
+        except ConnectionResetError:
+            log.info("MLLP connection from %s reset by the sender", peer)
         finally:
             writer.close()
+            try:
+                await writer.wait_closed()
+            except ConnectionResetError:
+                pass
 
     return await asyncio.start_server(on_connection, host, port)
 
