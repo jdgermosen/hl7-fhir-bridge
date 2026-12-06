@@ -19,7 +19,7 @@ hl7-bridge = "hl7_fhir_bridge.cli:main"
 [dependency-groups]
 dev = [
     "fhir-resources>=8",
-    "httpx>=0.29.0",
+    "httpx2>=2.18.0",
     "pytest>=8.3",
     "ruff>=0.8",
 ]
