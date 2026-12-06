@@ -18,3 +18,6 @@ uv sync
 uv run pytest
 uv run hl7-bridge ack samples/adt_a01_admit.hl7
 ```
+
+`hl7-bridge ack` prints the ACK the service would send back. Try the files in
+[samples/](samples/README.md): each one is a fictional message built to test one case.
