@@ -7,9 +7,9 @@ WORKDIR /app
 
 # Dependencies first, so editing the code does not reinstall them on every build.
 COPY pyproject.toml uv.lock README.md ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN uv sync --frozen --no-dev --extra server --no-install-project
 COPY src ./src
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev --extra server
 
 USER nobody
 EXPOSE 8000 2575

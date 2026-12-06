@@ -10,11 +10,15 @@ dependencies = [
     "mangum>=0.22.0",
     "psycopg-pool>=3.3.3",
     "psycopg[binary]>=3.3.9",
-    "uvicorn[standard]>=0.55.0",
 ]
 
 [project.scripts]
 hl7-bridge = "hl7_fhir_bridge.cli:main"
+
+[project.optional-dependencies]
+server = [
+    "uvicorn[standard]>=0.55.0",
+]
 
 [dependency-groups]
 dev = [
@@ -22,6 +26,7 @@ dev = [
     "httpx2>=2.18.0",
     "pytest>=8.3",
     "ruff>=0.8",
+    "uvicorn[standard]>=0.55.0",
 ]
 
 [build-system]
