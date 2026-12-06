@@ -31,7 +31,7 @@ jobs:
       DATABASE_URL: postgresql://hl7bridge:ci-only@localhost:5432/hl7bridge_test
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2 # this action publishes exact versions only
         with:
           enable-cache: true
       - run: uv sync --frozen

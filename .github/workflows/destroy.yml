@@ -26,7 +26,7 @@ jobs:
       TF_IN_AUTOMATION: "1"
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2 # this action publishes exact versions only
       # Terraform reads the package's hash even when deleting, so build it.
       - run: ./scripts/build_lambda.sh
       - uses: hashicorp/setup-terraform@v4
