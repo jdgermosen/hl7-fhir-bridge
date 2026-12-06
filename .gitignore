@@ -8,3 +8,11 @@ build/
 *.egg-info/
 .env
 .DS_Store
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+backend.hcl
+tfplan

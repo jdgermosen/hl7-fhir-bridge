@@ -1,0 +1,6 @@
+# Copy to backend.hcl (git-ignored) and fill in the bucket from the bootstrap output.
+bucket       = "hl7-fhir-bridge-tfstate-<account-id>-us-east-1"
+key          = "hl7-fhir-bridge/aws.tfstate"
+region       = "us-east-1"
+use_lockfile = true # S3-native state locking (Terraform 1.10+), no DynamoDB table
+encrypt      = true
